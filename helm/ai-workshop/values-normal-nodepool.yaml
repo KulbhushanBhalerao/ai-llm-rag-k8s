@@ -1,0 +1,76 @@
+# Values for ai-workshop deployment on normal (CPU) nodepool
+# This configuration removes GPU-specific settings
+
+# Set replica count
+replicaCount: 1
+
+# Node scheduling - for normal nodepool (no special requirements)
+# Set to null to completely remove GPU-specific selectors from base values.yaml
+nodeSelector: null
+
+# No tolerations needed for normal nodepool
+tolerations: []
+
+# No affinity needed for normal nodepool  
+affinity: null
+
+# Chat model configuration - DISABLED for CPU deployment
+chatModel:
+  enabled: false
+  name: ai-chat-model
+  model: "gpt-oss-20b"
+  gpuMemoryUtilization: "0.90"
+  maxModelLen: "16384"
+  quantization: "bitsandbytes"
+  readinessProbe:
+    initialDelaySeconds: 180
+    periodSeconds: 10
+
+# Embedding model configuration
+embeddingModel:
+  enabled: true
+  name: ai-embedding-model
+  model: "nomic-ai/nomic-embed-text-v1.5"
+  gpuMemoryUtilization: "0.05"
+  maxModelLen: "8192"
+  readinessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+
+# Storage: Use ephemeral for model downloads
+storage:
+  ephemeral:
+    enabled: true
+  persistentVolume:
+    enabled: false
+
+# Service configuration
+service:
+  type: ClusterIP
+  chat:
+    port: 80
+    targetPort: 8000
+  embeddings:
+    port: 81
+    targetPort: 8001
+
+# Pod annotations
+podAnnotations:
+  deployment: "normal-nodepool"
+
+# Resource limits - NO GPU requirement
+# Must explicitly remove nvidia.com/gpu from base values.yaml
+resources:
+  limits:
+    memory: "16Gi"
+    cpu: "4"
+    nvidia.com/gpu: null
+  requests:
+    memory: "8Gi"
+    cpu: "2"
+
+# Labels
+labels:
+  app: ai-inference
+  environment: development
+  nodepool: normal

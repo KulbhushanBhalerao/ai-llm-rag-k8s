@@ -1,0 +1,23 @@
+{{- if .Values.chatModel.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ai-workshop.fullname" . }}-chat
+  labels:
+    {{- include "ai-workshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: chat-model
+  {{- with .Values.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "ai-workshop.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: chat-model
+  ports:
+  - name: chat
+    protocol: TCP
+    port: {{ .Values.service.chat.port }}
+    targetPort: {{ .Values.service.chat.targetPort }}
+{{- end }}

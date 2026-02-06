@@ -1,0 +1,78 @@
+{{- if .Values.embeddingModel.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-workshop.fullname" . }}-embedding
+  labels:
+    {{- include "ai-workshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: embedding-model
+  {{- with .Values.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "ai-workshop.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: embedding-model
+  template:
+    metadata:
+      labels:
+        {{- include "ai-workshop.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: embedding-model
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: {{ .Values.embeddingModel.name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        args:
+        - "--model"
+        - {{ .Values.embeddingModel.model | quote }}
+        - "--port"
+        - {{ .Values.embeddingModel.port | quote }}
+        - "--download-dir"
+        - {{ .Values.embeddingModel.downloadDir | quote }}
+        - "--gpu-memory-utilization"
+        - {{ .Values.embeddingModel.gpuMemoryUtilization | quote }}
+        - "--max-model-len"
+        - {{ .Values.embeddingModel.maxModelLen | quote }}
+        ports:
+        - containerPort: {{ .Values.embeddingModel.port }}
+          name: embeddings
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        volumeMounts:
+        - mountPath: {{ .Values.embeddingModel.downloadDir }}
+          name: model-storage
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: {{ .Values.embeddingModel.port }}
+          initialDelaySeconds: {{ .Values.embeddingModel.readinessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.embeddingModel.readinessProbe.periodSeconds }}
+      volumes:
+      - name: model-storage
+        {{- if .Values.storage.ephemeral.enabled }}
+        emptyDir: {}
+        {{- else if .Values.storage.persistentVolume.enabled }}
+        persistentVolumeClaim:
+          claimName: {{ include "ai-workshop.fullname" . }}-embedding-pvc
+        {{- end }}
+{{- end }}

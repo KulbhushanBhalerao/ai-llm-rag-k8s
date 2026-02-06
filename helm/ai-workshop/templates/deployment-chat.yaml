@@ -1,0 +1,86 @@
+{{- if .Values.chatModel.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "ai-workshop.fullname" . }}-chat
+  labels:
+    {{- include "ai-workshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: chat-model
+  {{- with .Values.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "ai-workshop.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: chat-model
+  template:
+    metadata:
+      labels:
+        {{- include "ai-workshop.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: chat-model
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+      - name: {{ .Values.chatModel.name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        args:
+        - "--model"
+        - {{ .Values.chatModel.model | quote }}
+        - "--port"
+        - {{ .Values.chatModel.port | quote }}
+        - "--download-dir"
+        - {{ .Values.chatModel.downloadDir | quote }}
+        - "--gpu-memory-utilization"
+        - {{ .Values.chatModel.gpuMemoryUtilization | quote }}
+        - "--max-model-len"
+        - {{ .Values.chatModel.maxModelLen | quote }}
+        {{- if .Values.chatModel.quantization }}
+        - "--quantization"
+        - {{ .Values.chatModel.quantization | quote }}
+        {{- end }}
+        {{- if .Values.chatModel.loadFormat }}
+        - "--load-format"
+        - {{ .Values.chatModel.loadFormat | quote }}
+        {{- end }}
+        ports:
+        - containerPort: {{ .Values.chatModel.port }}
+          name: chat
+        resources:
+          {{- toYaml .Values.resources | nindent 10 }}
+        volumeMounts:
+        - mountPath: {{ .Values.chatModel.downloadDir }}
+          name: model-storage
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: {{ .Values.chatModel.port }}
+          initialDelaySeconds: {{ .Values.chatModel.readinessProbe.initialDelaySeconds }}
+          periodSeconds: {{ .Values.chatModel.readinessProbe.periodSeconds }}
+      volumes:
+      - name: model-storage
+        {{- if .Values.storage.ephemeral.enabled }}
+        emptyDir: {}
+        {{- else if .Values.storage.persistentVolume.enabled }}
+        persistentVolumeClaim:
+          claimName: {{ include "ai-workshop.fullname" . }}-chat-pvc
+        {{- end }}
+{{- end }}

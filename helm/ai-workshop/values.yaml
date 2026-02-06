@@ -1,0 +1,102 @@
+# Default values for ai-workshop
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+# Global settings
+replicaCount: 1
+
+# Image settings
+image:
+  repository: vllm/vllm-openai
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+# Service configuration
+service:
+  type: ClusterIP
+  chat:
+    port: 80
+    targetPort: 8000
+  embeddings:
+    port: 81
+    targetPort: 8001
+
+# Node scheduling
+nodeSelector:
+  workload_type: gpu_inference
+
+tolerations:
+  - key: "sku"
+    operator: "Equal"
+    value: "gpu"
+    effect: "NoSchedule"
+
+affinity:
+  nodeAffinity:
+    requiredDuringSchedulingIgnoredDuringExecution:
+      nodeSelectorTerms:
+      - matchExpressions:
+        - key: workload_type
+          operator: In
+          values:
+          - gpu_inference
+
+# Chat model configuration
+chatModel:
+  enabled: true
+  name: ai-chat-model
+  model: "gpt-oss-20b"
+  port: 8000
+  downloadDir: "/mnt/temp"
+  gpuMemoryUtilization: "0.90"
+  maxModelLen: "16384"
+  quantization: "bitsandbytes"
+  loadFormat: "bitsandbytes"
+  readinessProbe:
+    initialDelaySeconds: 180
+    periodSeconds: 10
+
+# Embedding model configuration
+embeddingModel:
+  enabled: true
+  name: ai-embedding-model
+  model: "nomic-ai/nomic-embed-text-v1.5"
+  port: 8001
+  downloadDir: "/mnt/temp"
+  gpuMemoryUtilization: "0.05"
+  maxModelLen: "8192"
+  readinessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+
+# GPU resource configuration
+resources:
+  limits:
+    nvidia.com/gpu: 1
+
+# Storage configuration
+storage:
+  ephemeral:
+    enabled: true
+  persistentVolume:
+    enabled: false
+    size: 64Gi
+    storageClass: "managed-premium"
+
+# Labels
+labels:
+  app: ai-inference
+
+# Annotations (for service mesh, monitoring, etc.)
+annotations: {}
+
+# Pod annotations
+podAnnotations: {}
+
+# Security context
+securityContext: {}
+
+# Service account
+serviceAccount:
+  create: false
+  name: ""

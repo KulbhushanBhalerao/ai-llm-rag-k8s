@@ -1,0 +1,23 @@
+{{- if .Values.embeddingModel.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "ai-workshop.fullname" . }}-embedding
+  labels:
+    {{- include "ai-workshop.labels" . | nindent 4 }}
+    app.kubernetes.io/component: embedding-model
+  {{- with .Values.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  type: {{ .Values.service.type }}
+  selector:
+    {{- include "ai-workshop.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: embedding-model
+  ports:
+  - name: embeddings
+    protocol: TCP
+    port: {{ .Values.service.embeddings.port }}
+    targetPort: {{ .Values.service.embeddings.targetPort }}
+{{- end }}

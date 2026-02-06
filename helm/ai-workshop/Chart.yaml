@@ -1,0 +1,16 @@
+apiVersion: v2
+name: ai-workshop
+description: A Helm chart for AI Workshop LLM deployment on AKS with GPU support
+type: application
+version: 1.0.0
+appVersion: "1.0"
+keywords:
+  - ai
+  - llm
+  - gpu
+  - vllm
+  - inference
+  - aks
+maintainers:
+  - name: AI Workshop Team
+home: https://github.com/KulbhushanBhalerao/ai-llm-rag-k8s

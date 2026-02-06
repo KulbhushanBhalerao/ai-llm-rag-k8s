@@ -1,0 +1,77 @@
+# AKS-specific values for ai-workshop deployment
+# Cluster: dp1-aks-aauk-kul
+# Resource Group: kul-atsbnl
+# Region: Australia East
+
+# Override replica count for cost optimization
+# Set to 0 when not in use to stop billing
+replicaCount: 0
+
+# Node scheduling - matches the GPU nodepool configuration
+nodeSelector:
+  workload_type: gpu_inference
+
+tolerations:
+  - key: "sku"
+    operator: "Equal"
+    value: "gpu"
+    effect: "NoSchedule"
+
+# Chat model configuration for workshop
+chatModel:
+  enabled: true
+  name: ai-chat-model
+  model: "gpt-oss-20b"
+  gpuMemoryUtilization: "0.90"  # 90% of A100 80GB (~72GB)
+  maxModelLen: "16384"           # 16k context window
+  quantization: "bitsandbytes"   # 8-bit quantization for efficiency
+  readinessProbe:
+    initialDelaySeconds: 180     # Allow time for model download (~3 min)
+    periodSeconds: 10
+
+# Embedding model configuration for RAG
+embeddingModel:
+  enabled: true
+  name: ai-embedding-model
+  model: "nomic-ai/nomic-embed-text-v1.5"
+  gpuMemoryUtilization: "0.05"  # 5% of A100 80GB (~4GB)
+  maxModelLen: "8192"
+  readinessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+
+# Storage: Use ephemeral for Option B (download on each boot)
+storage:
+  ephemeral:
+    enabled: true
+  persistentVolume:
+    enabled: false
+
+# Service configuration for workshop access
+service:
+  type: ClusterIP
+  chat:
+    port: 80
+    targetPort: 8000
+  embeddings:
+    port: 81
+    targetPort: 8001
+
+# Pod annotations for monitoring (optional)
+podAnnotations:
+  workshop: "ai-llm-rag"
+  cost-center: "workshop"
+  auto-scale: "true"
+
+# Resource limits - single A100 GPU shared between containers
+resources:
+  limits:
+    nvidia.com/gpu: 1
+  # No CPU/memory limits to allow flexibility
+
+# Labels for organization
+labels:
+  app: ai-inference
+  environment: workshop
+  gpu-type: a100
+  cluster: dp1-aks-aauk-kul
