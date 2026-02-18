@@ -5,10 +5,10 @@ This Helm chart deploys AI models (chat and embedding) using vLLM on AKS.
 ## Deployment Architecture
 
 The chart now uses **separated deployments** for each model:
-- `deployment-chat.yaml` - Chat model deployment (ai-chat-model)
-- `deployment-embedding.yaml` - Embedding model deployment (ai-embedding-model)
-- `service-chat.yaml` - Service for chat model on port 80
-- `service-embedding.yaml` - Service for embedding model on port 81
+- `ai-chat-deployment.yaml` - Chat model deployment (ai-chat-model)
+- `ai-embedding-deployment.yaml` - Embedding model deployment (ai-embedding-model)
+- `ai-chat-service.yaml` - Service for chat model on port 80
+- `ai-embedding-service.yaml` - Service for embedding model on port 81
 
 ## Prerequisites
 

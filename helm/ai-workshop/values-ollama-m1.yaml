@@ -1,0 +1,104 @@
+# Ollama values for M1 Mac / Minikube deployment
+# Platform: Apple Silicon M1/M2/M3
+# Environment: Local Minikube
+# Ollama automatically uses Metal GPU acceleration on M1 Macs
+
+# Single replica for local testing
+replicaCount: 1
+
+# Ollama image configuration
+ollama:
+  enabled: true
+  image:
+    repository: ollama/ollama
+    tag: "latest"
+    pullPolicy: IfNotPresent
+  
+  # Models to pre-load (pulled on first startup)
+  models:
+    chat:
+      - "llama3.2:3b"          # Lightweight chat model (2GB)
+      # - "llama3.2:1b"        # Ultra-light option (1.3GB)
+      # - "llama3.1:8b"        # Larger chat model (4.7GB) - slower
+    embedding:
+      - "nomic-embed-text"     # Embedding model for RAG (274MB)
+  
+  # Service port
+  port: 11434
+  
+  # Resource limits (M1 Mac optimized)
+  resources:
+    requests:
+      cpu: "2"
+      memory: "4Gi"
+    limits:
+      cpu: "4"
+      memory: "8Gi"
+  
+  # Readiness probe
+  readinessProbe:
+    initialDelaySeconds: 30
+    periodSeconds: 10
+    timeoutSeconds: 5
+  
+  # Liveness probe
+  livenessProbe:
+    initialDelaySeconds: 60
+    periodSeconds: 30
+    timeoutSeconds: 10
+
+# Disable vLLM models
+chatModel:
+  enabled: false
+
+embeddingModel:
+  enabled: false
+
+# No GPU-specific node scheduling for M1 Mac
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+
+# Service configuration
+service:
+  type: NodePort
+  ollama:
+    port: 80
+    targetPort: 11434
+    nodePort: 30434  # Access via minikube IP:30434
+
+# Storage for Ollama models
+storage:
+  ollama:
+    enabled: true
+    # Use ephemeral storage for testing (models re-downloaded on restart)
+    ephemeral: true
+    # For persistent storage, set ephemeral: false and configure PVC
+    persistentVolume:
+      enabled: false
+      size: 10Gi
+      storageClass: "standard"
+      mountPath: "/root/.ollama"
+
+# Environment variables for Ollama
+env:
+  # Ollama configuration
+  - name: OLLAMA_HOST
+    value: "0.0.0.0:11434"
+  - name: OLLAMA_ORIGINS
+    value: "*"
+  # Uncomment to limit concurrent model loading
+  # - name: OLLAMA_MAX_LOADED_MODELS
+  #   value: "1"
+  # Uncomment to set GPU layers (auto-detected by default)
+  # - name: OLLAMA_NUM_GPU
+  #   value: "1"
+
+# Labels
+labels:
+  app: ollama-inference
+
+# Pod annotations
+podAnnotations: {}

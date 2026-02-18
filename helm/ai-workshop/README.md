@@ -1,21 +1,56 @@
 # AI Workshop Helm Chart
 
-This Helm chart deploys the AI Workshop LLM stack on Azure Kubernetes Service (AKS) with GPU support.
+This Helm chart deploys the AI Workshop LLM stack on Kubernetes with multiple deployment options:
+- **GPU-based (vLLM):** High-performance inference with NVIDIA GPUs
+- **CPU-based (Ollama):** No GPU required, cost-effective deployment
+- **M1 Mac (Ollama):** Local development with Metal acceleration
 
 ## Overview
 
+### GPU Deployment (vLLM on NVIDIA A100)
 Deploys two vLLM models on a single NVIDIA A100 GPU:
 - **Chat Model:** GPT-OSS 20B (8-bit quantized, 16k context)
 - **Embedding Model:** Nomic-Embed-Text-v1.5 for RAG
 
+### CPU Deployment (Ollama - No GPU Required) 🆕
+Deploys Ollama with CPU-only inference:
+- **Chat Model:** Llama 3.2 (3B parameters)
+- **Embedding Model:** Nomic-Embed-Text (768-dim vectors for RAG)
+- **Platform:** Any Kubernetes cluster
+- **Resources:** 2-4 CPU cores, 4-8 GiB RAM
+
 ## Prerequisites
 
+### For GPU Deployment (vLLM)
 - Kubernetes cluster with GPU nodepool configured
 - Helm 3.x installed
 - kubectl configured to access the cluster
 - GPU nodepool with `workload_type=gpu_inference` label and `sku=gpu:NoSchedule` taint
 
+### For CPU Deployment (Ollama)
+- Any Kubernetes cluster (no GPU required)
+- Helm 3.x installed
+- kubectl configured to access the cluster
+
 ## Installation
+
+### CPU-Only Deployment (No GPU Required) 🆕
+
+```bash
+# Deploy Ollama with CPU inference
+helm install ai-workshop . \
+  -f values-cpu-ollama.yaml \
+  --namespace ai \
+  --create-namespace
+
+# Verify deployment
+kubectl get pods -n ai -l app.kubernetes.io/component=ollama-server
+
+# Check models
+kubectl exec -n ai deployment/ai-workshop-ollama -- ollama list
+```
+
+📚 **[Complete CPU Deployment Guide](../../OLLAMA-DEPLOYMENT-GUIDE.md)**
 
 ### Install with default values
 
@@ -81,6 +116,7 @@ kubectl port-forward svc/ai-workshop 8080:80 8081:81
 
 ### Verify deployment
 
+#### vLLM Deployment
 ```bash
 # Check pod status
 kubectl get pods -l app=ai-inference
@@ -92,6 +128,35 @@ kubectl get svc ai-workshop
 kubectl logs -l app=ai-inference -c vllm-chat
 kubectl logs -l app=ai-inference -c vllm-embed
 ```
+
+#### Ollama Deployment
+```bash
+# Check pod status
+kubectl get pods -n ai -l app.kubernetes.io/component=ollama-server
+
+# Check service
+kubectl get svc -n ai ai-workshop-ollama
+
+# List models
+kubectl exec -n ai deployment/ai-workshop-ollama -- ollama list
+
+# Test chat model
+kubectl exec -n ai deployment/ai-workshop-ollama -- \
+  ollama run llama3.2:3b "Hello, world!"
+
+# View logs
+kubectl logs -n ai -l app.kubernetes.io/component=ollama-server -c ollama
+```
+
+## Configuration Values Files
+
+| Values File | Description | Platform |
+|-------------|-------------|----------|
+| `values.yaml` | Base configuration (GPU) | Any K8s with NVIDIA GPU |
+| `values-aks.yaml` | Production AKS (GPU) | Azure AKS with A100 |
+| `values-cpu-ollama.yaml` | **CPU-only Ollama** | **Any K8s (no GPU)** |
+| `values-ollama-m1.yaml` | Local M1 development | M1 Mac + Minikube |
+| `values-normal-nodepool.yaml` | CPU testing (vLLM) | Not recommended |
 
 ## Uninstallation
 

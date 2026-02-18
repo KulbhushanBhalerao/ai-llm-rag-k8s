@@ -1,0 +1,79 @@
+# M1 Mac / Minikube values for ai-workshop deployment
+# Platform: Apple Silicon M1/M2/M3
+# Environment: Local Minikube
+
+# IMPORTANT NOTE:
+# vLLM requires NVIDIA CUDA GPUs and will NOT work on M1 Mac's Metal GPU.
+# This configuration is for CPU-only deployment for testing purposes.
+# For production M1 Mac deployment, consider alternatives like:
+#   - Ollama (optimized for Apple Silicon)
+#   - llama.cpp (supports Metal GPU via Metal Performance Shaders)
+#   - MLX (Apple's framework for M1/M2/M3)
+
+# Single replica for local testing
+replicaCount: 1
+
+# Remove GPU-specific node scheduling
+nodeSelector: {}
+
+# Remove GPU tolerations
+tolerations: []
+
+# Remove GPU affinity
+affinity: {}
+
+# Chat model configuration - CPU mode (NOT RECOMMENDED for large models)
+# Note: This will be extremely slow or may crash on CPU
+chatModel:
+  enabled: false  # Disabled by default - vLLM won't work without NVIDIA GPU
+  name: ai-chat-model
+  model: "gpt-oss-20b"
+  gpuMemoryUtilization: "0.90"
+  maxModelLen: "4096"  # Reduced context for CPU
+  quantization: "bitsandbytes"
+  readinessProbe:
+    initialDelaySeconds: 300  # Much longer startup on CPU
+    periodSeconds: 30
+
+# Embedding model configuration - More viable on CPU
+embeddingModel:
+  enabled: true  # Embeddings can work on CPU (slowly)
+  name: ai-embedding-model
+  model: "nomic-ai/nomic-embed-text-v1.5"
+  gpuMemoryUtilization: "0.05"
+  maxModelLen: "8192"
+  readinessProbe:
+    initialDelaySeconds: 120
+    periodSeconds: 30
+
+# CPU resources (no GPU)
+resources:
+  requests:
+    cpu: "2"
+    memory: "8Gi"
+  limits:
+    cpu: "4"
+    memory: "16Gi"
+
+# Storage: Use ephemeral for local testing
+storage:
+  ephemeral:
+    enabled: true
+  persistentVolume:
+    enabled: false
+
+# Service configuration for local access
+service:
+  type: NodePort  # Use NodePort for minikube
+  chat:
+    port: 80
+    targetPort: 8000
+    nodePort: 30080  # Access via minikube IP:30080
+  embeddings:
+    port: 81
+    targetPort: 8001
+    nodePort: 30081  # Access via minikube IP:30081
+
+# Alternative: Use LoadBalancer with minikube tunnel
+# service:
+#   type: LoadBalancer
